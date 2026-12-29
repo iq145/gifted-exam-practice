@@ -1,6 +1,12 @@
 import exam1 from './exams/exam1.js';
 import exam2 from './exams/exam2.js';
 import exam3 from './exams/exam3.js';
+import exam4 from './exams/exam4.js';
+import exam5 from './exams/exam5.js';
+import exam6 from './exams/exam6.js';
+import exam7 from './exams/exam7.js';
+import exam8 from './exams/exam8.js';
+import exam9 from './exams/exam9.js';
 import { isCorrect, isAnswered, isQuestion } from './score.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,7 +26,7 @@ const store = {
 const packName = new URLSearchParams(location.search).get('pack');
 const exams = packName && /^[\w-]+$/.test(packName)
   ? [{ id: `pack-${packName}`, minutes: 90, ...(await fetch(`packs/${packName}.json`).then((r) => r.json())) }]
-  : [exam1, exam2, exam3];
+  : [exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8, exam9];
 
 const keyOf = (exam) => `practice:${exam.id}:v${exam.version ?? 1}`;
 const fresh = () => ({ index: 0, answers: {}, flags: {}, elapsed: 0, done: false });

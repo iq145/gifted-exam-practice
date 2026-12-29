@@ -3,13 +3,13 @@
 Free, open-source Hebrew practice exams that runs entirely in the browser: no login, no server, no tracking.
 Answers are kept in `localStorage`.
 
-**Live: https://iq145.github.io/gifted-exam-practice/**
+**Live: https://iq145.men/**
 
 This is an independent project. It is not affiliated with or endorsed by the Israeli Ministry of Education,
 and all questions in it are original.
 
 ## What's inside
-- 3 full practice exams, each with 6 sections of 12 questions: verbal reasoning, number series, analogies, logic, math and shapes
+- 9 full practice exams, each with 6 sections of 12 questions: verbal reasoning, number series, analogies, logic, math and shapes
 - 90-minute timer per exam (it runs only while the exam is open)
 - Multiple choice, typed answers and drag-and-drop
 - Answers and explanations after you submit

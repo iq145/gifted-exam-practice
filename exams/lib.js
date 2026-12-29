@@ -121,3 +121,57 @@ export const matrix = (cell, wrongs, explain) => {
 export const sequence = (cell, wrongs, explain) =>
   shapeChoice(p('מה הצורה הבאה בסדרה (משמאל לימין)?') +
     `<div class="row">${[0, 1, 2, 3].map((i) => `<div>${draw(cell(i))}</div>`).join('')}<div>?</div></div>`, cell(4), wrongs, explain);
+
+// --- Rule-based builders ---
+export const lin = (a, d) => (i) => a + d * i;
+export const geo = (a, q) => (i) => a * q ** i;
+// differences start at d and change by k each step
+export const grow = (a, d, k) => (i) => a + d * i + (k * i * (i - 1)) / 2;
+export const step = (a, f) => (i, prev) => (i ? f(prev[i - 1], i) : a);
+export const fib = (a, b) => (i, prev) => (i === 0 ? a : i === 1 ? b : prev[i - 1] + prev[i - 2]);
+export const two = (f, g) => (i) => (i % 2 ? g((i - 1) / 2) : f(i / 2));
+
+// A number series whose shown terms and answer are computed from its rule.
+export const seq = (rule, count, explain) => {
+  const all = [];
+  for (let i = 0; i <= count; i++) all.push(rule(i, all.slice()));
+  const terms = all.slice(0, count);
+  const answer = all[count];
+  const d = answer - terms[count - 1];
+  const wrongs = [...new Set([answer + d, answer + 2, answer - 2, answer + 1, answer - 1, answer + 4, answer - 4])]
+    .filter((w) => w !== answer && w !== terms[count - 1]).slice(0, 3);
+  return series(terms, answer, wrongs, explain, rule);
+};
+
+// Logic: which of `names` is at position `pos`, given constraints over every ordering.
+export const before = (w, a, b) => w.indexOf(a) < w.indexOf(b);
+export const nextTo = (w, a, b) => Math.abs(w.indexOf(a) - w.indexOf(b)) === 1;
+export const who = (text, names, given, pos, correct, explain) => {
+  const options = [correct, ...names.filter((n) => n !== correct)].slice(0, 4);
+  return logic(text, options[0], options.slice(1), explain, { worlds: perms(names), given, options: options.map((n) => (w) => w[pos] === n) });
+};
+
+// Wrong shape options: the correct picture with one (then two) attributes swapped for other values in the puzzle.
+function near(cells, answer) {
+  const keys = ['s', 'inner', 'n', 'c', 'f', 'a', 'dot'];
+  const seen = (k) => [...new Set(cells.map((x) => x[k]))].filter((v) => v !== answer[k]);
+  const byKey = keys.map((k) => seen(k).map((v) => ({ ...answer, [k]: v }))).filter((l) => l.length);
+  const singles = [];
+  for (let i = 0; byKey.some((l) => i < l.length); i++) byKey.forEach((l) => i < l.length && singles.push(l[i]));
+  const extra = [{ ...answer, f: !answer.f }, { ...answer, c: answer.c === 'o' ? 't' : 'o' }, ...[1, 2, 3, 4].map((n) => ({ ...answer, n }))];
+  const doubles = singles.flatMap((x) => singles.map((y) => ({ ...x, ...Object.fromEntries(Object.entries(y).filter(([k, v]) => v !== answer[k])) })));
+  const pictures = new Set([draw(answer)]);
+  const out = [];
+  for (const spec of [...singles, ...doubles, ...extra]) {
+    if (out.length < 3 && !pictures.has(draw(spec))) { pictures.add(draw(spec)); out.push(spec); }
+  }
+  return out;
+}
+export const grid = (cell, explain) => {
+  const cells = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => cell(r, c)));
+  return matrix(cell, near(cells, cells[8]), explain);
+};
+export const next = (cell, explain) => {
+  const cells = [0, 1, 2, 3, 4].map((i) => cell(i));
+  return sequence(cell, near(cells, cells[4]), explain);
+};

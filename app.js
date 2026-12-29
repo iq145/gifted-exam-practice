@@ -1,13 +1,16 @@
-import exam1 from './exams/exam1.js';
-import exam2 from './exams/exam2.js';
-import exam3 from './exams/exam3.js';
-import exam4 from './exams/exam4.js';
-import exam5 from './exams/exam5.js';
-import exam6 from './exams/exam6.js';
-import exam7 from './exams/exam7.js';
-import exam8 from './exams/exam8.js';
-import exam9 from './exams/exam9.js';
-import { isCorrect, isAnswered, isQuestion } from './score.js';
+import exam1 from './exams/exam1.js?v=3';
+import exam2 from './exams/exam2.js?v=3';
+import exam3 from './exams/exam3.js?v=3';
+import exam4 from './exams/exam4.js?v=3';
+import exam5 from './exams/exam5.js?v=3';
+import exam6 from './exams/exam6.js?v=3';
+import exam7 from './exams/exam7.js?v=3';
+import exam8 from './exams/exam8.js?v=3';
+import exam9 from './exams/exam9.js?v=3';
+import { isCorrect, isAnswered, isQuestion } from './score.js?v=3';
+
+// Progress is stored per origin, so keep everyone on https.
+if (location.protocol === 'http:' && location.hostname.endsWith('iq145.men')) location.replace(location.href.replace('http:', 'https:'));
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {

@@ -3,7 +3,7 @@
 const p = (t) => `<p>${t}</p>`;
 const hash = (s) => [...s].reduce((h, ch) => (Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0), 2166136261);
 
-function choice(html, correct, wrongs, explain, extra = {}) {
+export function choice(html, correct, wrongs, explain, extra = {}) {
   const all = [correct, ...wrongs].map(String);
   const choices = all.slice(1);
   choices.splice(hash(html + all[0]) % all.length, 0, all[0]);

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>תרגול למבחן מחוננים</title>
+  <meta name="description" content="תרגול חופשי בקוד פתוח: השלמת משפטים, סדרות, היגיון, אנלוגיות, בעיות בחשבון וצורות.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23007f80'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white'>?</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="frame">
+    <header>
+      <p class="brand">אתר תרגול עצמאי, לא קשור למשרד החינוך</p>
+      <div class="titlebar">
+        <h1 id="title">תרגול למבחן מחוננים</h1>
+        <div class="tools">
+          <button id="font" type="button" title="גודל גופן">א±</button>
+          <button id="flag" type="button" title="סימון השאלה לבדיקה" aria-pressed="false">⚑</button>
+          <button id="reset" type="button" title="התחלה מחדש">↺</button>
+        </div>
+      </div>
+      <nav>
+        <label>חלק <select id="section"></select></label>
+        <div class="bar"><span>שאלות:</span><ol id="numbers"></ol></div>
+        <div class="steps">
+          <button id="prev" type="button">→ הקודם</button>
+          <button id="next" type="button">הבא ←</button>
+        </div>
+      </nav>
+    </header>
+    <main id="page" tabindex="-1"></main>
+  </div>
+  <noscript>האתר דורש JavaScript.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

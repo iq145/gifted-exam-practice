@@ -8,7 +8,7 @@ export function isAnswered(p, a) {
 
 export function isCorrect(p, a) {
   if (p.answer === undefined || !isAnswered(p, a)) return false;
-  if (p.type === 'drag') return p.answer.every((t, i) => a[i] === t);
+  if (p.type === 'drag') return [p.answer, ...(p.also ?? [])].some((order) => order.every((t, i) => a[i] === t));
   if (p.type === 'text') return a.trim() === String(p.answer);
   return a === p.answer;
 }

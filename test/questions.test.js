@@ -61,4 +61,5 @@ test('unanswered and wrong answers score nothing', () => {
   assert.equal(isCorrect({ type: 'choice', answer: 0 }, undefined), false);
   assert.equal(isCorrect({ type: 'text', answer: '7' }, '8'), false);
   assert.equal(isCorrect({ type: 'drag', answer: [1, 0] }, [1, null]), false);
+  assert.equal(isCorrect({ type: 'drag', answer: [1, 0], also: [[0, 1]] }, [0, 1]), true);
 });

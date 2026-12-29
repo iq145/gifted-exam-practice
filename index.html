@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>תרגול למבחן מחוננים</title>
-  <meta name="description" content="תרגול חופשי בקוד פתוח: השלמת משפטים, סדרות, היגיון, אנלוגיות, בעיות בחשבון וצורות.">
+  <meta name="description" content="מבחני תרגול מלאים בקוד פתוח, ללא הרשמה.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23007f80'/><text x='16' y='23' font-size='20' text-anchor='middle' fill='white'>?</text></svg>">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,19 +13,22 @@
     <header>
       <p class="brand">אתר תרגול עצמאי, לא קשור למשרד החינוך</p>
       <div class="titlebar">
-        <h1 id="title">תרגול למבחן מחוננים</h1>
+        <h1 id="title"></h1>
         <div class="tools">
+          <span id="timer" role="timer" aria-label="הזמן שנותר"></span>
           <button id="font" type="button" title="גודל גופן">א±</button>
-          <button id="flag" type="button" title="סימון השאלה לבדיקה" aria-pressed="false">⚑</button>
-          <button id="reset" type="button" title="התחלה מחדש">↺</button>
+          <button id="flag" type="button" class="exam-only" title="סימון השאלה לבדיקה" aria-pressed="false">⚑</button>
+          <button id="reset" type="button" class="exam-only" title="איפוס המבחן">↺</button>
+          <a id="home" class="exam-only" href="#/">כל המבחנים</a>
         </div>
       </div>
-      <nav>
+      <nav class="exam-only">
         <label>חלק <select id="section"></select></label>
         <div class="bar"><span>שאלות:</span><ol id="numbers"></ol></div>
         <div class="steps">
           <button id="prev" type="button">→ הקודם</button>
           <button id="next" type="button">הבא ←</button>
+          <button id="summary" type="button">סיום</button>
         </div>
       </nav>
     </header>

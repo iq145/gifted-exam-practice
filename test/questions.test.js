@@ -9,7 +9,7 @@ import exam6 from '../exams/exam6.js';
 import exam7 from '../exams/exam7.js';
 import exam8 from '../exams/exam8.js';
 import exam9 from '../exams/exam9.js';
-import { isCorrect, isQuestion } from '../score.js';
+import { isCorrect, isQuestion, sectionSeconds } from '../score.js';
 
 const exams = [exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8, exam9];
 
@@ -62,4 +62,9 @@ test('unanswered and wrong answers score nothing', () => {
   assert.equal(isCorrect({ type: 'text', answer: '7' }, '8'), false);
   assert.equal(isCorrect({ type: 'drag', answer: [1, 0] }, [1, null]), false);
   assert.equal(isCorrect({ type: 'drag', answer: [1, 0], also: [[0, 1]] }, [0, 1]), true);
+});
+
+test('a section gets one minute per question; pages without questions add no time', () => {
+  assert.equal(sectionSeconds({ pages: [...Array(15).fill({ type: 'choice' }), { type: 'info' }] }), 15 * 60);
+  assert.equal(sectionSeconds({ pages: [{ type: 'info' }] }), 0);
 });

@@ -1,5 +1,8 @@
 export const isQuestion = (p) => p.type === 'choice' || p.type === 'text' || p.type === 'drag';
 
+// One minute per question.
+export const sectionSeconds = (section) => section.pages.filter(isQuestion).length * 60;
+
 export function isAnswered(p, a) {
   if (p.type === 'drag') return Array.isArray(a) && a.every((t) => t !== null);
   if (p.type === 'text') return typeof a === 'string' && a.trim() !== '';

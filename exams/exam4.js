@@ -1,6 +1,6 @@
-import { complete, nonsense, nextSentence, analogy } from './lib.js?v=3';
-import { generate } from './generators.js?v=3';
-import { verbal as hardVerbal, analogies as hardAnalogies } from './verbal-hard.js?v=3';
+import { complete, nonsense, nextSentence, analogy } from './lib.js?v=4';
+import { generate } from './generators.js?v=4';
+import { verbal as hardVerbal, analogies as hardAnalogies } from './verbal-hard.js?v=4';
 
 // Easier questions; the exam uses four of each, followed by eight harder ones.
 const verbal = [
@@ -36,7 +36,7 @@ const analogies = [
 const { series, logic, math, shapes } = generate(4);
 
 export default {
-  id: 'exam4', title: 'מבחן 4', version: 2, minutes: 90,
+  id: 'exam4', title: 'מבחן 4', version: 2,
   sections: [
     { title: 'הקשר מילולי', pages: [...[2, 3, 5, 11].map((i) => verbal[i]), ...hardVerbal[3]] },
     { title: 'סדרות', pages: series },

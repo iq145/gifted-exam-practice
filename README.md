@@ -10,7 +10,7 @@ and all questions in it are original.
 
 ## What's inside
 - 9 full practice exams, each with 6 sections of 12 questions: verbal reasoning, number series, analogies, logic, math and shapes
-- 90-minute timer per exam (it runs only while the exam is open)
+- Timed by section, one minute per question (the clock runs only while the exam is open). Sections are taken in order, and a finished section stays locked until you submit
 - Multiple choice, typed answers and drag-and-drop
 - Answers and explanations after you submit
 - Progress saved in the browser, with reset per exam or for everything

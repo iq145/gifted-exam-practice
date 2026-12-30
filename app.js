@@ -1,13 +1,13 @@
-import exam1 from './exams/exam1.js?v=3';
-import exam2 from './exams/exam2.js?v=3';
-import exam3 from './exams/exam3.js?v=3';
-import exam4 from './exams/exam4.js?v=3';
-import exam5 from './exams/exam5.js?v=3';
-import exam6 from './exams/exam6.js?v=3';
-import exam7 from './exams/exam7.js?v=3';
-import exam8 from './exams/exam8.js?v=3';
-import exam9 from './exams/exam9.js?v=3';
-import { isCorrect, isAnswered, isQuestion } from './score.js?v=3';
+import exam1 from './exams/exam1.js?v=4';
+import exam2 from './exams/exam2.js?v=4';
+import exam3 from './exams/exam3.js?v=4';
+import exam4 from './exams/exam4.js?v=4';
+import exam5 from './exams/exam5.js?v=4';
+import exam6 from './exams/exam6.js?v=4';
+import exam7 from './exams/exam7.js?v=4';
+import exam8 from './exams/exam8.js?v=4';
+import exam9 from './exams/exam9.js?v=4';
+import { isCorrect, isAnswered, isQuestion, sectionSeconds } from './score.js?v=4';
 
 // Progress is stored per origin, so keep everyone on https.
 if (location.protocol === 'http:' && location.hostname.endsWith('iq145.men')) location.replace(location.href.replace('http:', 'https:'));
@@ -28,11 +28,12 @@ const store = {
 // ?pack=name replaces the built-in exams with ./packs/name.json.
 const packName = new URLSearchParams(location.search).get('pack');
 const exams = packName && /^[\w-]+$/.test(packName)
-  ? [{ id: `pack-${packName}`, minutes: 90, ...(await fetch(`packs/${packName}.json`).then((r) => r.json())) }]
+  ? [{ id: `pack-${packName}`, ...(await fetch(`packs/${packName}.json`).then((r) => r.json())) }]
   : [exam1, exam2, exam3, exam4, exam5, exam6, exam7, exam8, exam9];
 
 const keyOf = (exam) => `practice:${exam.id}:v${exam.version ?? 1}`;
-const fresh = () => ({ index: 0, answers: {}, flags: {}, elapsed: 0, done: false });
+// `part` is the only open section until the exam is submitted; `partElapsed` is its clock.
+const fresh = () => ({ index: 0, answers: {}, flags: {}, elapsed: 0, part: 0, partElapsed: 0, done: false });
 const load = (exam) => ({ ...fresh(), ...store.get(keyOf(exam)) });
 const flatten = (exam) => exam.sections.flatMap((s, si) => s.pages.map((p) => ({ ...p, si })));
 
@@ -44,7 +45,11 @@ let lastTick = Date.now();
 
 const save = () => exam && store.set(keyOf(exam), state);
 const questions = () => pages.map((p, i) => ({ p, i })).filter(({ p }) => isQuestion(p));
-const timeLeft = (e, s) => Math.max(0, e.minutes * 60 - Math.floor(s.elapsed));
+const timeLeft = (e, s) => Math.max(0, sectionSeconds(e.sections[s.part]) - Math.floor(s.partElapsed));
+const totalSeconds = (e) => e.sections.reduce((sum, s) => sum + sectionSeconds(s), 0);
+const lastPart = () => state.part === exam.sections.length - 1;
+const firstPage = (si) => pages.findIndex((p) => p.si === si);
+const lastPage = (si) => pages.findLastIndex((p) => p.si === si);
 const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 const score = (list, answers) => {
   const graded = list.filter(({ p }) => p.answer !== undefined);
@@ -52,7 +57,9 @@ const score = (list, answers) => {
 };
 
 function go(i) {
-  state.index = Math.max(0, Math.min(pages.length, i)); // pages.length is the summary page
+  // pages.length is the summary page: of the open section, or of the whole exam once submitted.
+  const [min, max] = state.done ? [0, pages.length] : [firstPage(state.part), lastPage(state.part)];
+  state.index = i >= pages.length ? pages.length : Math.max(min, Math.min(max, i));
   save();
   render();
   $('page').focus({ preventScroll: true });
@@ -68,6 +75,15 @@ function reset(target) {
 function finish() {
   state.done = true;
   go(pages.length);
+}
+
+// Locks the open section and starts the next one; after the last one the exam is submitted.
+function nextPart() {
+  if (lastPart()) return finish();
+  state.part++;
+  state.partElapsed = 0;
+  lastTick = Date.now(); // time spent in a dialog doesn't count against the new section
+  go(firstPage(state.part));
 }
 
 function answer(i, value) {
@@ -86,12 +102,12 @@ function home() {
     const { right, total } = score(list, s.answers);
     let status = 'טרם התחלתם';
     if (s.done) status = total ? `הסתיים. ציון: ${right} / ${total}` : 'הסתיים';
-    else if (started) status = `בתהליך: ${answered} / ${list.length}, נותרו ${clock(timeLeft(e, s))}`;
+    else if (started) status = `בתהליך: ${answered} / ${list.length}, חלק ${s.part + 1} מתוך ${e.sections.length}, נותרו בו ${clock(timeLeft(e, s))}`;
     const actions = el('div', { className: 'actions' },
       button(s.done ? 'צפייה בתשובות' : started ? 'המשך' : 'התחלה', () => { location.hash = `#/${e.id}`; }, 'primary'));
     if (started || s.done) actions.append(button('איפוס', () => reset(e)));
     return el('section', { className: 'card' }, el('h2', { textContent: e.title }),
-      el('p', { textContent: `${list.length} שאלות, ${e.sections.length} חלקים, ${e.minutes} דקות` }),
+      el('p', { textContent: `${list.length} שאלות, ${e.sections.length} חלקים, ${totalSeconds(e) / 60} דקות (דקה לשאלה)` }),
       el('p', { textContent: status }), actions);
   });
   const all = button('איפוס כל ההתקדמות', () => {
@@ -104,8 +120,9 @@ function home() {
 
 function renderNav() {
   const i = state.index;
-  const si = pages[i]?.si ?? exam.sections.length - 1;
+  const si = state.done ? pages[i]?.si ?? exam.sections.length - 1 : state.part;
   $('section').value = si;
+  [...$('section').options].forEach((o, n) => { o.disabled = !state.done && n !== state.part; });
   let n = 0;
   $('numbers').replaceChildren(...pages.flatMap((p, j) => {
     if (p.si !== si) return [];
@@ -116,9 +133,9 @@ function renderNav() {
     b.classList.toggle('flagged', !!state.flags[j]);
     return [el('li', {}, b)];
   }));
-  $('prev').disabled = i === 0;
+  $('prev').disabled = i === (state.done ? 0 : firstPage(si));
   $('next').disabled = i === pages.length;
-  $('summary').textContent = state.done ? 'תוצאות' : 'סיום';
+  $('summary').textContent = state.done ? 'תוצאות' : lastPart() ? 'סיום' : 'סיום החלק';
   $('flag').hidden = i === pages.length;
   $('flag').setAttribute('aria-pressed', String(!!state.flags[i]));
 }
@@ -201,7 +218,7 @@ function feedback(p, i) {
 }
 
 function summary() {
-  const list = questions();
+  const list = questions().filter(({ p }) => state.done || p.si === state.part);
   const missing = list.filter(({ p, i }) => !isAnswered(p, state.answers[i]));
   const number = (i) => list.filter((q) => q.p.si === pages[i].si).findIndex((q) => q.i === i) + 1;
   if (!state.done) {
@@ -209,16 +226,16 @@ function summary() {
       const open = list.filter(({ p, i }) => p.si === si && (!isAnswered(p, state.answers[i]) || state.flags[i]));
       return open.length ? [el('li', {}, `${s.title}: `, ...open.map(({ i }) => button(`${number(i)}${state.flags[i] ? ' ⚑' : ''}`, () => go(i))))] : [];
     }));
-    return el('div', {}, el('h2', { textContent: 'סיום המבחן' }),
+    return el('div', {}, el('h2', { textContent: lastPart() ? 'סיום המבחן' : `סיום החלק: ${exam.sections[state.part].title}` }),
       el('p', { textContent: missing.length ? `נותרו ${missing.length} שאלות ללא תשובה.` : 'עניתם על כל השאלות.' }), jump,
-      button('הגשת המבחן', () => {
-        if (confirm('להגיש את המבחן? לאחר ההגשה לא ניתן לשנות תשובות.')) finish();
+      button(lastPart() ? 'הגשת המבחן' : 'מעבר לחלק הבא', () => {
+        if (confirm(lastPart() ? 'להגיש את המבחן? לאחר ההגשה לא ניתן לשנות תשובות.' : 'לעבור לחלק הבא? לא תוכלו לחזור לחלק הזה עד להגשת המבחן.')) nextPart();
       }, 'primary'));
   }
   const all = score(list, state.answers);
   const box = el('div', {}, el('h2', { textContent: 'תוצאות' }),
     el('p', { className: 'score', textContent: all.total ? `${all.right} / ${all.total}` : `${list.length - missing.length} / ${list.length} נענו` }),
-    el('p', { textContent: `זמן: ${clock(Math.min(exam.minutes * 60, Math.floor(state.elapsed)))}` }));
+    el('p', { textContent: `זמן: ${clock(Math.min(totalSeconds(exam), Math.floor(state.elapsed)))}` }));
   const table = el('table', { className: 'results' });
   exam.sections.forEach((s, si) => {
     const mine = list.filter(({ p }) => p.si === si);
@@ -251,23 +268,30 @@ function render() {
 
 function renderTimer() {
   const left = exam ? timeLeft(exam, state) : 0;
-  $('timer').textContent = exam && !state.done ? clock(left) : '';
-  $('timer').classList.toggle('low', left < 300);
+  const running = exam && !state.done;
+  // A section with no questions (instruction pages) has no time limit.
+  $('timer').textContent = running && sectionSeconds(exam.sections[state.part]) ? clock(left) : '';
+  $('timer').classList.toggle('low', left < 60);
 }
 
 // The clock runs only while an unfinished exam is open.
 function tick() {
   const now = Date.now();
   if (exam && !state.done) {
-    state.elapsed += (now - lastTick) / 1000;
+    const seconds = (now - lastTick) / 1000;
+    state.elapsed += seconds;
+    state.partElapsed += seconds;
+    lastTick = now;
     save();
     renderTimer();
-    if (timeLeft(exam, state) === 0) {
-      finish();
-      alert('הזמן הסתיים. המבחן הוגש.');
+    if (sectionSeconds(exam.sections[state.part]) && timeLeft(exam, state) === 0) {
+      const last = lastPart();
+      nextPart();
+      alert(last ? 'הזמן הסתיים. המבחן הוגש.' : 'הזמן לחלק הזה הסתיים. עוברים לחלק הבא.');
+      lastTick = Date.now();
     }
   }
-  lastTick = now;
+  lastTick = Math.max(lastTick, now);
 }
 
 function route() {
@@ -283,13 +307,15 @@ function route() {
   pages = flatten(exam);
   state = load(exam);
   $('section').replaceChildren(...exam.sections.map((s, si) => el('option', { value: si, textContent: s.title })));
+  // Reopens on the open section (also covers progress saved before sections were timed).
+  if (!state.done && state.index < pages.length && pages[state.index].si !== state.part) state.index = firstPage(state.part);
   render();
 }
 
 const applySize = () => document.documentElement.style.setProperty('--size', `${size}px`);
 $('section').onchange = (e) => go(pages.findIndex((p) => p.si === Number(e.target.value)));
 $('prev').onclick = () => go(state.index - 1);
-$('next').onclick = () => go(state.index + 1);
+$('next').onclick = () => go(!state.done && state.index === lastPage(state.part) ? pages.length : state.index + 1);
 $('summary').onclick = () => go(pages.length);
 $('flag').onclick = () => { state.flags[state.index] = !state.flags[state.index]; save(); renderNav(); };
 $('font').onclick = () => { size = size >= 22 ? 16 : size + 2; store.set('practice:size', size); applySize(); };

@@ -1,5 +1,5 @@
 // Harder verbal and analogy questions, eight of each per exam. The correct option comes first.
-import { complete, nonsense, nextSentence, analogy } from './lib.js?v=4';
+import { complete, nonsense, nextSentence, analogy } from './lib.js?v=5';
 
 const c = (sentence, right, a, b, d, why) => complete(sentence, right, [a, b, d], why);
 const w = (word, sentence, right, a, b, d, why) => nonsense(word, sentence, right, [a, b, d], why);

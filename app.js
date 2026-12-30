@@ -1,13 +1,14 @@
-import exam1 from './exams/exam1.js?v=4';
-import exam2 from './exams/exam2.js?v=4';
-import exam3 from './exams/exam3.js?v=4';
-import exam4 from './exams/exam4.js?v=4';
-import exam5 from './exams/exam5.js?v=4';
-import exam6 from './exams/exam6.js?v=4';
-import exam7 from './exams/exam7.js?v=4';
-import exam8 from './exams/exam8.js?v=4';
-import exam9 from './exams/exam9.js?v=4';
-import { isCorrect, isAnswered, isQuestion, sectionSeconds } from './score.js?v=4';
+import exam1 from './exams/exam1.js?v=5';
+import exam2 from './exams/exam2.js?v=5';
+import exam3 from './exams/exam3.js?v=5';
+import exam4 from './exams/exam4.js?v=5';
+import exam5 from './exams/exam5.js?v=5';
+import exam6 from './exams/exam6.js?v=5';
+import exam7 from './exams/exam7.js?v=5';
+import exam8 from './exams/exam8.js?v=5';
+import exam9 from './exams/exam9.js?v=5';
+import { topics, LEVELS, LEVEL_SIZE } from './practice/index.js?v=5';
+import { isCorrect, isAnswered, isQuestion, sectionSeconds } from './score.js?v=5';
 
 // Progress is stored per origin, so keep everyone on https.
 if (location.protocol === 'http:' && location.hostname.endsWith('iq145.men')) location.replace(location.href.replace('http:', 'https:'));
@@ -37,13 +38,22 @@ const fresh = () => ({ index: 0, answers: {}, flags: {}, elapsed: 0, part: 0, pa
 const load = (exam) => ({ ...fresh(), ...store.get(keyOf(exam)) });
 const flatten = (exam) => exam.sections.flatMap((s, si) => s.pages.map((p) => ({ ...p, si })));
 
-let exam = null; // the open exam, or null on the home page
+let exam = null; // the open exam, or null
+let topic = null; // the open practice topic, or null
 let pages = [];
 let state = fresh();
 let size = store.get('practice:size') ?? 18;
 let lastTick = Date.now();
 
-const save = () => exam && store.set(keyOf(exam), state);
+// Practice: `checked` marks the questions that were answered and graded; they stay locked until a reset.
+const practiceKey = (t) => `practice:topic:${t.id}:v${t.version ?? 1}`;
+const loadPractice = (t) => ({ index: 0, answers: {}, checked: {}, ...store.get(practiceKey(t)) });
+const progress = (t, s, from = 0, to = t.questions.length) => {
+  const done = t.questions.map((q, i) => ({ q, i })).slice(from, to).filter(({ i }) => s.checked[i]);
+  return { done: done.length, right: done.filter(({ q, i }) => isCorrect(q, s.answers[i])).length, total: to - from };
+};
+
+const save = () => topic ? store.set(practiceKey(topic), state) : exam && store.set(keyOf(exam), state);
 const questions = () => pages.map((p, i) => ({ p, i })).filter(({ p }) => isQuestion(p));
 const timeLeft = (e, s) => Math.max(0, sectionSeconds(e.sections[s.part]) - Math.floor(s.partElapsed));
 const totalSeconds = (e) => e.sections.reduce((sum, s) => sum + sectionSeconds(s), 0);
@@ -68,7 +78,7 @@ function go(i) {
 
 function reset(target) {
   if (!confirm(`למחוק את כל התשובות ב${target.title} ולהתחיל מחדש?`)) return;
-  store.remove(keyOf(target));
+  store.remove(target.questions ? practiceKey(target) : keyOf(target));
   route();
 }
 
@@ -93,6 +103,108 @@ function answer(i, value) {
   renderNav();
 }
 
+// ---------- Practice ----------
+function goPractice(i) {
+  state.index = Math.max(0, Math.min(topic.questions.length, i));
+  save();
+  renderPractice();
+  $('page').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+// The first unanswered question at or after `from`, wrapping around; the summary when all are done.
+function nextOpen(from) {
+  const n = topic.questions.length;
+  for (let k = 0; k < n; k++) if (!state.checked[(from + k) % n]) return (from + k) % n;
+  return n;
+}
+
+function renderPracticeNav() {
+  const i = state.index;
+  const level = Math.min(LEVELS.length - 1, Math.floor(i / LEVEL_SIZE));
+  $('section').value = level;
+  [...$('section').options].forEach((o) => { o.disabled = false; });
+  $('numbers').replaceChildren(...topic.questions.slice(level * LEVEL_SIZE, (level + 1) * LEVEL_SIZE).map((q, n) => {
+    const j = level * LEVEL_SIZE + n;
+    const b = button(String(j + 1), () => goPractice(j));
+    const result = state.checked[j] ? (isCorrect(q, state.answers[j]) ? 'ok' : 'bad') : '';
+    b.className = result;
+    b.setAttribute('aria-label', `שאלה ${j + 1}${result && (result === 'ok' ? ', נכון' : ', לא נכון')}`);
+    if (j === i) b.setAttribute('aria-current', 'page');
+    return el('li', {}, b);
+  }));
+  $('prev').disabled = i === 0;
+  $('next').disabled = i === topic.questions.length;
+  $('summary').textContent = 'סיכום';
+  const { done, right, total } = progress(topic, state);
+  $('timer').textContent = `נענו ${done} מתוך ${total} · ${right} נכונות`;
+}
+
+function practiceSummary() {
+  const { done, right, total } = progress(topic, state);
+  const table = el('table', { className: 'results' }, el('tr', {}, ...['רמה', 'נענו', 'נכונות'].map((t) => el('th', { textContent: t }))));
+  LEVELS.forEach((name, n) => {
+    const r = progress(topic, state, n * LEVEL_SIZE, (n + 1) * LEVEL_SIZE);
+    table.append(el('tr', {}, el('th', {}, button(name, () => goPractice(n * LEVEL_SIZE))),
+      el('td', { textContent: `${r.done} / ${r.total}` }), el('td', { textContent: String(r.right) })));
+  });
+  const actions = el('div', { className: 'actions' });
+  if (done < total) actions.append(button('להמשיך לתרגל', () => goPractice(nextOpen(0)), 'primary'));
+  if (done) actions.append(button('איפוס הנושא', () => reset(topic)));
+  return el('div', {}, el('h2', { textContent: `ההתקדמות ב${topic.title}` }),
+    el('p', { className: 'score', textContent: `${right} / ${done}` }),
+    el('p', { textContent: done ? `עניתם על ${done} מתוך ${total} שאלות, ${right} מהן נכון.` : 'עוד לא עניתם על שאלות בנושא הזה.' }),
+    table, actions);
+}
+
+function renderPractice() {
+  const i = state.index;
+  const q = topic.questions[i];
+  const main = $('page');
+  renderPracticeNav();
+  if (!q) {
+    main.replaceChildren(practiceSummary());
+    return;
+  }
+  const locked = !!state.checked[i];
+  const level = LEVELS[Math.floor(i / LEVEL_SIZE)];
+  main.replaceChildren(el('p', { className: 'level', textContent: `שאלה ${i + 1} מתוך ${topic.questions.length} · רמה: ${level}` }),
+    el('div', { className: 'html-content', innerHTML: q.html }));
+  const check = () => {
+    if (!isAnswered(q, state.answers[i])) return;
+    state.checked[i] = true;
+    save();
+    renderPractice();
+    $('after').focus({ preventScroll: true });
+    $('after').scrollIntoView({ block: 'nearest' });
+  };
+  // A choice is graded as soon as it is picked; typed and drag answers need the check button.
+  let checkButton = null;
+  const draft = (value) => {
+    state.answers[i] = value;
+    save();
+    if (checkButton) checkButton.disabled = !isAnswered(q, value);
+  };
+  if (q.type === 'choice') main.append(choices(q, state.answers[i], locked, (value) => { draft(value); check(); }));
+  if (q.type === 'text') {
+    const field = textAnswer(state.answers[i], locked, draft);
+    field.onkeydown = (e) => { if (e.key === 'Enter') check(); };
+    main.append(field);
+  }
+  if (q.type === 'drag') main.append(dragAnswer(q, () => state.answers[i], locked, draft));
+  if (locked) {
+    const following = nextOpen(i + 1);
+    const after = el('div', { id: 'after', tabIndex: -1 }, feedback(q, state.answers[i]),
+      button(following === topic.questions.length ? 'לסיכום' : 'לשאלה הבאה ←', () => goPractice(following), 'primary'));
+    after.setAttribute('role', 'status');
+    main.append(after);
+  } else if (q.type !== 'choice') {
+    checkButton = button('בדיקה', check, 'primary');
+    checkButton.disabled = !isAnswered(q, state.answers[i]);
+    main.append(checkButton);
+  }
+}
+
 function home() {
   const cards = exams.map((e) => {
     const s = load(e);
@@ -110,12 +222,26 @@ function home() {
       el('p', { textContent: `${list.length} שאלות, ${e.sections.length} חלקים, ${totalSeconds(e) / 60} דקות (דקה לשאלה)` }),
       el('p', { textContent: status }), actions);
   });
+  const practice = topics.map((t) => {
+    const s = loadPractice(t);
+    const { done, right, total } = progress(t, s);
+    const bar = el('progress', { max: total, value: done });
+    bar.setAttribute('aria-label', `התקדמות ב${t.title}`);
+    const actions = el('div', { className: 'actions' },
+      button(done === total ? 'צפייה בסיכום' : done ? 'המשך' : 'התחלה', () => { location.hash = `#/practice/${t.id}`; }, 'primary'));
+    if (done) actions.append(button('איפוס', () => reset(t)));
+    return el('section', { className: 'card' }, el('h3', { textContent: t.title }), bar,
+      el('p', { textContent: done ? `נענו ${done} מתוך ${total}, ${right} נכון` : `${total} שאלות, מהקל לקשה` }), actions);
+  });
   const all = button('איפוס כל ההתקדמות', () => {
-    if (!confirm('למחוק את ההתקדמות בכל המבחנים?')) return;
+    if (!confirm('למחוק את ההתקדמות בכל המבחנים ובתרגול?')) return;
     exams.forEach((e) => store.remove(keyOf(e)));
+    topics.forEach((t) => store.remove(practiceKey(t)));
     home();
   });
-  $('page').replaceChildren(el('h2', { textContent: 'בחרו מבחן' }), el('div', { className: 'cards' }, ...cards), all);
+  const practicing = packName ? [] : [el('h2', { textContent: 'תרגול לפי נושא' }),
+    el('p', { textContent: 'בלי הגבלת זמן, עם משוב מיד אחרי כל שאלה.' }), el('div', { className: 'cards' }, ...practice)];
+  $('page').replaceChildren(...practicing, el('h2', { textContent: 'מבחנים מלאים' }), el('div', { className: 'cards' }, ...cards), all);
 }
 
 function renderNav() {
@@ -140,39 +266,39 @@ function renderNav() {
   $('flag').setAttribute('aria-pressed', String(!!state.flags[i]));
 }
 
-function choices(p, i) {
+function choices(p, value, locked, set) {
   const list = el('ul', { className: p.visual ? 'choices visual' : 'choices' });
   p.choices.forEach((html, c) => {
-    const input = el('input', { type: 'radio', name: 'choice', checked: state.answers[i] === c, disabled: state.done });
-    input.onchange = () => answer(i, c);
-    const label = el('label', {}, input, el('span', { innerHTML: html }));
-    if (state.done && p.answer !== undefined) {
+    const input = el('input', { type: 'radio', name: 'choice', checked: value === c, disabled: locked });
+    input.onchange = () => set(c);
+    const label = el('label', {}, input, el('span', { innerHTML: html, dir: /^-\d+$/.test(html) ? 'ltr' : '' }));
+    if (locked && p.answer !== undefined) {
       if (c === p.answer) label.className = 'right';
-      else if (c === state.answers[i]) label.className = 'wrong';
+      else if (c === value) label.className = 'wrong';
     }
     list.append(el('li', {}, label));
   });
   return list;
 }
 
-function textAnswer(p, i) {
-  const input = el('input', { className: 'text-answer', value: state.answers[i] ?? '', autocomplete: 'off', disabled: state.done, inputMode: 'numeric' });
+function textAnswer(value, locked, set) {
+  const input = el('input', { className: 'text-answer', value: value ?? '', autocomplete: 'off', disabled: locked, inputMode: 'numeric' });
   input.setAttribute('aria-label', 'התשובה שלך');
-  input.oninput = () => answer(i, input.value);
+  input.oninput = () => set(input.value);
   return el('p', {}, 'תשובה: ', input);
 }
 
 // Drag a tile to a slot, or click a tile and then a slot (works on touch and keyboard).
 // The answer is an array: for each slot, the index of the tile in it, or null.
-function dragAnswer(p, i) {
+function dragAnswer(p, get, locked, set) {
   const root = el('div', { className: 'drag' });
   let picked = null;
-  const placed = () => state.answers[i] ?? p.slots.map(() => null);
+  const placed = () => get() ?? p.slots.map(() => null);
   const place = (tile, slot) => {
     const next = placed().map((t) => (t === tile ? null : t));
     if (slot !== null) next[slot] = tile;
     picked = null;
-    answer(i, next);
+    set(next);
     draw();
   };
   const dropTarget = (node, slot) => {
@@ -180,11 +306,11 @@ function dragAnswer(p, i) {
     node.ondrop = (e) => {
       e.preventDefault();
       const tile = e.dataTransfer.getData('text/plain');
-      if (tile !== '' && !state.done) place(Number(tile), slot);
+      if (tile !== '' && !locked) place(Number(tile), slot);
     };
   };
   const tileButton = (t) => {
-    const b = el('button', { type: 'button', className: 'tile', draggable: !state.done, disabled: state.done, innerHTML: p.tiles[t] });
+    const b = el('button', { type: 'button', className: 'tile', draggable: !locked, disabled: locked, innerHTML: p.tiles[t] });
     b.setAttribute('aria-pressed', String(picked === t));
     b.ondragstart = (e) => e.dataTransfer.setData('text/plain', String(t));
     b.onclick = (e) => { e.stopPropagation(); picked = picked === t ? null : t; draw(); };
@@ -210,9 +336,9 @@ function dragAnswer(p, i) {
   return root;
 }
 
-function feedback(p, i) {
+function feedback(p, value) {
   if (p.answer === undefined) return el('div');
-  const verdict = !isAnswered(p, state.answers[i]) ? 'לא עניתם.' : isCorrect(p, state.answers[i]) ? '✓ נכון.' : '✗ לא נכון.';
+  const verdict = !isAnswered(p, value) ? 'לא עניתם.' : isCorrect(p, value) ? '✓ נכון.' : '✗ לא נכון.';
   const right = p.type === 'text' ? ` התשובה: ${p.answer}.` : p.type === 'drag' ? ` הסדר הנכון: ${p.answer.map((t, s) => `${p.slots[s]}: ${p.tiles[t]}`).join(', ')}.` : '';
   return el('p', { className: 'feedback' }, `${verdict}${right} ${p.explain ?? ''}`);
 }
@@ -257,10 +383,11 @@ function render() {
     main.replaceChildren(summary());
   } else {
     main.replaceChildren(el('div', { className: 'html-content', innerHTML: p.html }));
-    if (p.type === 'choice') main.append(choices(p, i));
-    if (p.type === 'text') main.append(textAnswer(p, i));
-    if (p.type === 'drag') main.append(dragAnswer(p, i));
-    if (state.done && isQuestion(p)) main.append(feedback(p, i));
+    const set = (value) => answer(i, value);
+    if (p.type === 'choice') main.append(choices(p, state.answers[i], state.done, set));
+    if (p.type === 'text') main.append(textAnswer(state.answers[i], state.done, set));
+    if (p.type === 'drag') main.append(dragAnswer(p, () => state.answers[i], state.done, set));
+    if (state.done && isQuestion(p)) main.append(feedback(p, state.answers[i]));
   }
   renderNav();
   renderTimer();
@@ -296,9 +423,22 @@ function tick() {
 
 function route() {
   exam = exams.find((e) => location.hash === `#/${e.id}`) ?? null;
+  topic = packName ? null : topics.find((t) => location.hash === `#/practice/${t.id}`) ?? null;
   lastTick = Date.now();
-  document.querySelectorAll('.exam-only').forEach((n) => { n.hidden = !exam; });
-  $('title').textContent = exam ? exam.title : 'תרגול למבחן מחוננים';
+  document.querySelectorAll('.exam-only').forEach((n) => { n.hidden = !exam && !topic; });
+  $('title').textContent = exam ? exam.title : topic ? `תרגול: ${topic.title}` : 'תרגול למבחן מחוננים';
+  $('section-label').textContent = topic ? 'רמה' : 'חלק';
+  $('reset').title = topic ? 'איפוס הנושא' : 'איפוס המבחן';
+  $('home').textContent = topic ? 'דף הבית' : 'כל המבחנים';
+  $('timer').classList.remove('low');
+  if (topic) {
+    $('flag').hidden = true;
+    state = loadPractice(topic);
+    $('section').replaceChildren(...LEVELS.map((name, n) => el('option', { value: n, textContent: name })));
+    if (state.checked[state.index]) state.index = nextOpen(state.index);
+    renderPractice();
+    return;
+  }
   if (!exam) {
     $('timer').textContent = '';
     home();
@@ -313,13 +453,13 @@ function route() {
 }
 
 const applySize = () => document.documentElement.style.setProperty('--size', `${size}px`);
-$('section').onchange = (e) => go(pages.findIndex((p) => p.si === Number(e.target.value)));
-$('prev').onclick = () => go(state.index - 1);
-$('next').onclick = () => go(!state.done && state.index === lastPage(state.part) ? pages.length : state.index + 1);
-$('summary').onclick = () => go(pages.length);
+$('section').onchange = (e) => (topic ? goPractice(Number(e.target.value) * LEVEL_SIZE) : go(pages.findIndex((p) => p.si === Number(e.target.value))));
+$('prev').onclick = () => (topic ? goPractice(state.index - 1) : go(state.index - 1));
+$('next').onclick = () => (topic ? goPractice(state.index + 1) : go(!state.done && state.index === lastPage(state.part) ? pages.length : state.index + 1));
+$('summary').onclick = () => (topic ? goPractice(topic.questions.length) : go(pages.length));
 $('flag').onclick = () => { state.flags[state.index] = !state.flags[state.index]; save(); renderNav(); };
 $('font').onclick = () => { size = size >= 22 ? 16 : size + 2; store.set('practice:size', size); applySize(); };
-$('reset').onclick = () => reset(exam);
+$('reset').onclick = () => reset(topic ?? exam);
 window.onhashchange = () => { tick(); route(); };
 window.onpagehide = tick;
 setInterval(tick, 1000);

@@ -67,3 +67,9 @@ table.grid th { border:1px solid #999; padding:6px 12px; background:var(--soft);
 .results button, .jump button { min-width:34px; margin:2px; }
 .results button.ok { background:#dff2df; } .results button.bad { background:#fbe3e1; }
 .rings { max-width:100%; height:auto; display:block; margin:auto; }
+#numbers button.ok { background:#cfe8cf; } #numbers button.bad { background:#f6cfcb; }
+#numbers [aria-current].ok, #numbers [aria-current].bad { outline:3px solid var(--orange); outline-offset:-1px; }
+.level { margin:0 0 12px; font-size:.8em; color:#555; }
+progress { width:100%; accent-color:var(--teal); }
+.card h3 { margin:0 0 6px; }
+#after:focus { outline:none; }

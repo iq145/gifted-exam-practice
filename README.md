@@ -11,6 +11,7 @@ and all questions in it are original.
 ## What's inside
 - 9 full practice exams, each with 6 sections of 12 questions: verbal reasoning, number series, analogies, logic, math and shapes
 - Timed by section, one minute per question (the clock runs only while the exam is open). Sections are taken in order, and a finished section stays locked until you submit
+- Untimed practice by topic: 60 more questions for each of the 6 topics, ordered easy to hard, with feedback right after each answer and progress per topic
 - Multiple choice, typed answers and drag-and-drop
 - Answers and explanations after you submit
 - Progress saved in the browser, with reset per exam or for everything
@@ -22,11 +23,12 @@ No build step and no dependencies.
     npm test
 
 ## Adding questions
+Practice questions are in [`practice/`](practice/), ordered easy to hard, 20 per level.
 Exams are in [`exams/`](exams/). Use the builders in [`exams/lib.js`](exams/lib.js): give the correct option first,
 and for anything that can be computed, give a `verify`/`solve` function so `npm test` checks the answer.
 
 Page content is inserted as HTML, so review contributed questions as you would review code.
-Raise an exam's `version` when you reorder or remove questions, so saved answers don't land on the wrong one.
+Raise an exam's or topic's `version` when you reorder or remove questions, so saved answers don't land on the wrong one.
 
 ## License
 MIT

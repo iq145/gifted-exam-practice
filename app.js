@@ -421,15 +421,37 @@ function tick() {
   lastTick = Math.max(lastTick, now);
 }
 
+function about() {
+  const count = (list) => list.reduce((sum, x) => sum + x, 0);
+  const main = $('page');
+  main.className = '';
+  main.innerHTML = `
+    <h2>על האתר</h2>
+    <p>אתר חינמי לתרגול למבחן המחוננים, בעברית. אין צורך בהרשמה.</p>
+    <h3>מה יש כאן</h3>
+    <ul>
+      <li>${exams.length} מבחנים מלאים עם טיימר, דקה לשאלה. ההסברים מוצגים אחרי ההגשה.</li>
+      ${packName ? '' : `<li>${count(topics.map((t) => t.questions.length))} שאלות תרגול ב־${topics.length} נושאים, מהקל לקשה, בלי טיימר ועם משוב מיידי.</li>`}
+    </ul>
+    <h3>התשובות שלכם</h3>
+    <p>התשובות וההתקדמות נשמרות בדפדפן הזה בלבד. מחיקת נתוני הדפדפן מוחקת גם אותן.</p>
+    <h3>חשוב לדעת</h3>
+    <p>זהו אתר תרגול עצמאי. הוא אינו קשור למשרד החינוך ואינו מאושר על ידו, וכל השאלות בו מקוריות.</p>
+    <p>הקוד פתוח: <a href="https://github.com/iq145/gifted-exam-practice">GitHub</a>. מצאתם טעות בשאלה? אפשר <a href="https://github.com/iq145/gifted-exam-practice/issues">לדווח שם</a>.</p>
+    <p><a href="#/">לדף הבית</a></p>`;
+}
+
 function route() {
   exam = exams.find((e) => location.hash === `#/${e.id}`) ?? null;
   topic = packName ? null : topics.find((t) => location.hash === `#/practice/${t.id}`) ?? null;
   lastTick = Date.now();
   document.querySelectorAll('.exam-only').forEach((n) => { n.hidden = !exam && !topic; });
-  $('title').textContent = exam ? exam.title : topic ? `תרגול: ${topic.title}` : 'תרגול למבחן מחוננים';
+  const isAbout = location.hash === '#/about';
+  $('title').textContent = exam ? exam.title : topic ? `תרגול: ${topic.title}` : isAbout ? 'אודות' : 'תרגול למבחן מחוננים';
   $('section-label').textContent = topic ? 'רמה' : 'חלק';
   $('reset').title = topic ? 'איפוס הנושא' : 'איפוס המבחן';
-  $('home').textContent = topic ? 'דף הבית' : 'כל המבחנים';
+  $('home').textContent = exam ? 'כל המבחנים' : 'דף הבית';
+  if (isAbout) $('home').hidden = false;
   $('timer').classList.remove('low');
   if (topic) {
     $('flag').hidden = true;
@@ -441,7 +463,11 @@ function route() {
   }
   if (!exam) {
     $('timer').textContent = '';
-    home();
+    if (isAbout) {
+      about();
+      $('page').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    } else home();
     return;
   }
   pages = flatten(exam);

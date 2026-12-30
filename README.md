@@ -15,6 +15,7 @@ and all questions in it are original.
 - Multiple choice, typed answers and drag-and-drop
 - Answers and explanations after you submit
 - Progress saved in the browser, with reset per exam or for everything
+- An about page (`#/about`)
 
 ## Develop
 No build step and no dependencies.

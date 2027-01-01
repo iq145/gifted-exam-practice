@@ -1,14 +1,14 @@
-import exam1 from './exams/exam1.js?v=5';
-import exam2 from './exams/exam2.js?v=5';
-import exam3 from './exams/exam3.js?v=5';
-import exam4 from './exams/exam4.js?v=5';
-import exam5 from './exams/exam5.js?v=5';
-import exam6 from './exams/exam6.js?v=5';
-import exam7 from './exams/exam7.js?v=5';
-import exam8 from './exams/exam8.js?v=5';
-import exam9 from './exams/exam9.js?v=5';
-import { topics, LEVELS, LEVEL_SIZE } from './practice/index.js?v=5';
-import { isCorrect, isAnswered, isQuestion, sectionSeconds } from './score.js?v=5';
+import exam1 from './exams/exam1.js?v=6';
+import exam2 from './exams/exam2.js?v=6';
+import exam3 from './exams/exam3.js?v=6';
+import exam4 from './exams/exam4.js?v=6';
+import exam5 from './exams/exam5.js?v=6';
+import exam6 from './exams/exam6.js?v=6';
+import exam7 from './exams/exam7.js?v=6';
+import exam8 from './exams/exam8.js?v=6';
+import exam9 from './exams/exam9.js?v=6';
+import { topics, LEVELS, LEVEL_SIZE, upgrade } from './practice/index.js?v=6';
+import { isCorrect, isAnswered, isQuestion, sectionSeconds } from './score.js?v=6';
 
 // Progress is stored per origin, so keep everyone on https.
 if (location.protocol === 'http:' && location.hostname.endsWith('iq145.men')) location.replace(location.href.replace('http:', 'https:'));
@@ -47,7 +47,15 @@ let lastTick = Date.now();
 
 // Practice: `checked` marks the questions that were answered and graded; they stay locked until a reset.
 const practiceKey = (t) => `practice:topic:${t.id}:v${t.version ?? 1}`;
-const loadPractice = (t) => ({ index: 0, answers: {}, checked: {}, ...store.get(practiceKey(t)) });
+const loadPractice = (t) => {
+  const oldKey = practiceKey({ ...t, version: 1 });
+  const old = t.version === 2 && store.get(oldKey);
+  if (old) {
+    if (!store.get(practiceKey(t))) store.set(practiceKey(t), upgrade(old));
+    store.remove(oldKey);
+  }
+  return { index: 0, answers: {}, checked: {}, ...store.get(practiceKey(t)) };
+};
 const progress = (t, s, from = 0, to = t.questions.length) => {
   const done = t.questions.map((q, i) => ({ q, i })).slice(from, to).filter(({ i }) => s.checked[i]);
   return { done: done.length, right: done.filter(({ q, i }) => isCorrect(q, s.answers[i])).length, total: to - from };

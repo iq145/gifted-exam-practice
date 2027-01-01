@@ -1,6 +1,6 @@
-// 60 shape questions, ordered easy to hard (20 per level). `next` completes a row of pictures,
+// 90 shape questions, ordered easy to hard (30 per level). `next` completes a row of pictures,
 // `grid` completes a 3x3 table; `odd` picks the one that differs and `like` completes a pair.
-import { choice, draw, grid, next, matrix, sequence } from '../exams/lib.js?v=5';
+import { choice, draw, grid, next, matrix, sequence } from '../exams/lib.js?v=6';
 
 const S = ['circle', 'square', 'triangle', 'diamond'];
 const pick = (list, i) => list[((i % list.length) + list.length) % list.length];
@@ -46,6 +46,18 @@ export default [
   odd({ s: 'square', inner: 'square' }, [{ s: 'circle', inner: 'triangle' }, { s: 'square', inner: 'circle' }, { s: 'triangle', inner: 'square' }], 'רק בה הצורה הפנימית זהה לצורה החיצונית.'),
   next((i) => ({ s: 'diamond', n: pick([1, 3], i), f: true }), 'מספר המעוינים מתחלף: אחד, שלושה.'),
   grid((r, c) => ({ s: S[r], f: c === 2 }), 'בכל שורה אותה צורה, והשלישית מלאה.'),
+  next((i) => ({ s: 'triangle', n: i + 1 }), 'בכל צעד נוסף משולש אחד.'),
+  next((i) => ({ s: pick(['diamond', 'triangle'], i) }), 'מעוין ומשולש לסירוגין.'),
+  next((i) => ({ s: 'circle', f: i % 2 === 0 }), 'עיגול מלא ועיגול ריק לסירוגין.'),
+  odd({ s: 'circle', f: true }, [{ s: 'diamond', f: true }, { s: 'diamond', f: true, c: 'o' }, { s: 'diamond', f: true, c: 'v' }], 'שלוש הצורות האחרות הן מעוינים.'),
+  like({ s: 'circle' }, { s: 'circle', n: 3 }, { s: 'triangle' }, { s: 'triangle', n: 3 },
+    [{ s: 'triangle' }, { s: 'triangle', n: 2 }, { s: 'circle', n: 3 }], 'מספר הצורות גדל מאחת לשלוש.'),
+  next((i) => ({ s: 'arrow', a: turn(180 * i) }), 'החץ מתהפך בכל צעד: למעלה, למטה.'),
+  next((i) => ({ s: 'square', inner: 'circle', c: pick(['t', 'o', 'v'], i) }), 'שלושה צבעים חוזרים לפי הסדר.'),
+  like({ s: 'diamond', f: true }, { s: 'diamond' }, { s: 'circle', f: true }, { s: 'circle' },
+    [{ s: 'circle', f: true }, { s: 'diamond' }, { s: 'circle', n: 2 }], 'הצורה המלאה מתרוקנת.'),
+  grid((r, c) => ({ s: S[c], n: r + 1 }), 'בכל עמודה אותה צורה, ובכל שורה אותו מספר צורות.'),
+  odd({ s: 'circle' }, [{ s: 'circle', inner: 'square' }, { s: 'square', inner: 'triangle' }, { s: 'triangle', inner: 'circle' }], 'רק בה אין צורה פנימית.'),
 
   // Medium
   next((i) => ({ s: pick(['circle', 'square'], i), f: pick([false, false, true, true], i) }), 'הצורה מתחלפת בכל צעד, והמילוי כל שני צעדים.'),
@@ -71,6 +83,18 @@ export default [
   next((i) => ({ s: 'square', inner: pick(['circle', 'triangle', 'diamond'], i), f: false, c: pick(['t', 'o'], i) }), 'הצורה הפנימית חוזרת במחזור של 3, והצבע במחזור של 2.'),
   grid((r, c) => ({ s: 'arrow', a: turn(90 * c), c: pick(['t', 'o', 'v'], r) }), 'בכל שורה החץ מסתובב ברבע סיבוב, ובכל שורה צבע אחר.'),
   odd({ s: 'square', inner: 'circle', f: false, c: 'o' }, [{ s: 'circle', inner: 'square' }, { s: 'triangle', inner: 'circle' }, { s: 'diamond', inner: 'triangle' }], 'רק היא כתומה.'),
+  grid((r, c) => ({ s: S[r], dot: c }), 'בכל שורה אותה צורה, והנקודה עוברת לפינה הבאה עם כיוון השעון.'),
+  next((i) => ({ s: 'arrow', a: turn(-45 * i) }), 'החץ מסתובב בשמינית סיבוב נגד כיוון השעון.'),
+  like({ s: 'circle', dot: 0 }, { s: 'circle', dot: 1 }, { s: 'square', dot: 2 }, { s: 'square', dot: 3 },
+    [{ s: 'square', dot: 2 }, { s: 'square', dot: 0 }, { s: 'square', dot: 1 }], 'הנקודה עוברת לפינה הבאה עם כיוון השעון.'),
+  grid((r, c) => ({ s: 'square', n: ((r + c) % 3) + 1, c: pick(['t', 'o', 'v'], r) }), 'בכל שורה צבע אחד, והמספרים 1, 2, 3 מופיעים בכל שורה ובכל עמודה.'),
+  next((i) => ({ s: pick(['square', 'diamond'], i), dot: i % 4 }), 'הצורה מתחלפת בכל צעד, והנקודה מתקדמת עם כיוון השעון.'),
+  odd({ s: 'square', dot: 2 }, [{ s: 'circle', dot: 0 }, { s: 'triangle', dot: 0 }, { s: 'diamond', dot: 0 }], 'בכל האחרות הנקודה בפינה השמאלית העליונה.'),
+  grid((r, c) => ({ s: pick(S.slice(0, 3), r + c), f: c === 1 }), 'בכל שורה ובכל עמודה כל צורה מופיעה פעם אחת, והעמודה האמצעית מלאה.'),
+  next((i) => ({ s: pick(['square', 'triangle'], i), n: pick([1, 2, 3], i) }), 'הצורה מתחלפת בכל צעד, והמספר חוזר 1, 2, 3.'),
+  like({ s: 'arrow' }, { s: 'arrow', a: 90 }, { s: 'flag' }, { s: 'flag', a: 90 },
+    [{ s: 'flag' }, { s: 'flag', a: 180 }, { s: 'flag', a: 270 }], 'רבע סיבוב עם כיוון השעון.'),
+  grid((r, c) => ({ s: S[r], inner: pick(S.slice(0, 3), r + c) }), 'בכל שורה צורה חיצונית אחת, וכל צורה פנימית מופיעה פעם אחת בכל שורה ובכל עמודה.'),
 
   // Hard
   grid((r, c) => ({ s: pick(S.slice(0, 3), r + c), c: pick(['t', 'o', 'v'], r + 2 * c) }), 'בכל שורה ובכל עמודה כל צורה וכל צבע מופיעים פעם אחת.'),
@@ -95,4 +119,15 @@ export default [
   next((i) => ({ s: 'arrow', a: turn(90 * i), n: pick([1, 2, 3], i), c: pick(['t', 'o'], i) }), 'החצים מסתובבים ברבע סיבוב, מספרם חוזר 1, 2, 3, והצבע מתחלף.'),
   grid((r, c) => ({ s: S[(r + c) % 4], n: ((r - c + 3) % 3) + 1, c: pick(['t', 'o', 'v'], r) }), 'הצורה מתקדמת במחזור של 4, הצבע נקבע לפי השורה, והמספרים 1, 2, 3 מופיעים בכל שורה.'),
   next((i) => ({ s: pick(S, i), n: [1, 2, 3, 2, 1][i], f: i % 2 === 0 }), 'הצורות חוזרות במחזור של 4, המספר עולה ואז יורד, והמילוי מתחלף.'),
+  grid((r, c) => ({ s: S[r], n: [[1, 2, 3], [3, 1, 4], [2, 2, 4]][r][c] }), 'בכל שורה מספר הצורות בתמונה השלישית הוא הסכום של שתי הראשונות: 2+2=4.'),
+  next((i) => ({ s: 'arrow', a: turn(90 * i), dot: (3 * i) % 4 }), 'החץ מסתובב עם כיוון השעון, והנקודה נעה נגד כיוון השעון.'),
+  like({ s: 'square', n: 2 }, { s: 'square', n: 4, f: true }, { s: 'circle' }, { s: 'circle', n: 2, f: true },
+    [{ s: 'circle', n: 2 }, { s: 'circle', f: true }, { s: 'circle', n: 4, f: true }], 'מספר הצורות מוכפל ב־2, והן מתמלאות.'),
+  grid((r, c) => ({ s: pick(S.slice(0, 3), r + 2 * c), c: pick(['t', 'o', 'v'], r + c), f: r === 1 }), 'כל צורה וכל צבע פעם אחת בכל שורה ובכל עמודה, ורק השורה האמצעית מלאה.'),
+  next((i) => ({ s: pick(S.slice(0, 3), i), c: pick(['t', 'o'], i), dot: i % 4 }), 'הצורה במחזור של 3, הצבע במחזור של 2, והנקודה מתקדמת עם כיוון השעון במחזור של 4.'),
+  odd({ s: 'arrow', a: 45, dot: 3 }, [{ s: 'arrow', a: 135, dot: 2 }, { s: 'arrow', a: 225, dot: 3 }, { s: 'arrow', a: 315, dot: 0 }], 'בכל האחרות החץ מצביע אל הנקודה, וכאן הוא מצביע הרחק ממנה.'),
+  grid((r, c) => ({ s: S[r], f: [[true, false, true], [true, true, false], [false, true, true]][r][c] }), 'התמונה השלישית מלאה רק כשבדיוק אחת משתי הראשונות מלאה.'),
+  next((i) => ({ s: 'arrow', a: turn(45 * i * (i + 1)) }), 'הסיבוב גדל בכל צעד ברבע: רבע סיבוב, חצי, שלושה רבעים, ואז סיבוב שלם שמחזיר לאותו מצב.'),
+  grid((r, c) => ({ s: 'flag', a: turn(90 * (r + 2 * c)), c: pick(['t', 'o', 'v'], r) }), 'בכל צעד ימינה הדגל עושה חצי סיבוב, ובכל צעד למטה רבע סיבוב. הצבע נקבע לפי השורה.'),
+  next((i) => ({ s: pick(S, i), inner: pick(S, i + 2), c: pick(['t', 'o', 'v'], i) }), 'הצורות מתחלפות בסדר קבוע של 4, הצורה הפנימית מקדימה בשני צעדים, והצבע במחזור של 3.'),
 ];

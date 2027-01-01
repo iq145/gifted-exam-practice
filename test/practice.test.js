@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { topics, LEVELS, LEVEL_SIZE } from '../practice/index.js';
+import { topics, LEVELS, LEVEL_SIZE, upgrade } from '../practice/index.js';
 import { isCorrect, isQuestion } from '../score.js';
 import exam1 from '../exams/exam1.js';
 import exam2 from '../exams/exam2.js';
@@ -17,10 +17,10 @@ const all = topics.flatMap((t) => t.questions.map((q, i) => ({ q, where: `${t.id
 const bare = (c) => c.replace(/<span>.<\/span>$/, '');
 const identity = (q) => q.html + (q.choices ?? q.tiles).map(bare).sort().join();
 
-test('each exam topic has a practice set of 60 questions in three levels', () => {
+test('each exam topic has a practice set of 90 questions in three levels', () => {
   assert.deepEqual(topics.map((t) => t.title), exam1.sections.map((s) => s.title));
   for (const t of topics) {
-    assert.equal(t.questions.length, 60, t.id);
+    assert.equal(t.questions.length, 90, t.id);
     assert.equal(t.questions.length, LEVELS.length * LEVEL_SIZE);
   }
 });
@@ -42,7 +42,7 @@ test('computed checks agree with the marked practice answers', () => {
 });
 
 test('series, logic, math and shape answers are all checked by code', () => {
-  const byHand = new Set(['logic 19', 'logic 34', 'logic 59']); // family relations
+  const byHand = new Set(['logic 19', 'logic 44', 'logic 79']); // family relations
   for (const { q, where } of all) if (/^(series|logic|math|shapes)/.test(where) && !byHand.has(where)) assert.ok(q.verify, where);
 });
 
@@ -75,4 +75,9 @@ test('no two options are the same picture, even when drawn differently', () => {
     .replace(/<g transform="rotate\(0 40 40\)">(.*?)<\/g>/g, '$1');
   const exam = exams.flatMap((e) => e.sections.flatMap((s) => s.pages.map((q) => ({ q, where: e.id }))));
   for (const { q, where } of [...exam, ...all]) if (q.visual) assert.equal(new Set(q.choices.map(look)).size, 4, `${where} ${q.html.slice(0, 80)}`);
+});
+
+test('progress saved before the sets grew lands on the same questions', () => {
+  const v2 = upgrade({ index: 60, answers: { 0: 1, 19: 2, 20: 3, 39: 0, 40: 1, 59: '7' }, checked: { 20: true } });
+  assert.deepEqual(v2, { index: 90, answers: { 0: 1, 19: 2, 30: 3, 49: 0, 60: 1, 79: '7' }, checked: { 30: true } });
 });

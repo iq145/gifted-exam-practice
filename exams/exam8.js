@@ -1,6 +1,6 @@
-import { complete, nonsense, nextSentence, analogy } from './lib.js?v=5';
-import { generate } from './generators.js?v=5';
-import { verbal as hardVerbal, analogies as hardAnalogies } from './verbal-hard.js?v=5';
+import { complete, nonsense, nextSentence, analogy } from './lib.js?v=6';
+import { generate } from './generators.js?v=6';
+import { verbal as hardVerbal, analogies as hardAnalogies } from './verbal-hard.js?v=6';
 
 // Easier questions; the exam uses four of each, followed by eight harder ones.
 const verbal = [

@@ -1,14 +1,14 @@
-import exam1 from './exams/exam1.js?v=6';
-import exam2 from './exams/exam2.js?v=6';
-import exam3 from './exams/exam3.js?v=6';
-import exam4 from './exams/exam4.js?v=6';
-import exam5 from './exams/exam5.js?v=6';
-import exam6 from './exams/exam6.js?v=6';
-import exam7 from './exams/exam7.js?v=6';
-import exam8 from './exams/exam8.js?v=6';
-import exam9 from './exams/exam9.js?v=6';
-import { topics, LEVELS, LEVEL_SIZE, upgrade } from './practice/index.js?v=6';
-import { isCorrect, isAnswered, isQuestion, sectionSeconds } from './score.js?v=6';
+import exam1 from './exams/exam1.js?v=7';
+import exam2 from './exams/exam2.js?v=7';
+import exam3 from './exams/exam3.js?v=7';
+import exam4 from './exams/exam4.js?v=7';
+import exam5 from './exams/exam5.js?v=7';
+import exam6 from './exams/exam6.js?v=7';
+import exam7 from './exams/exam7.js?v=7';
+import exam8 from './exams/exam8.js?v=7';
+import exam9 from './exams/exam9.js?v=7';
+import { topics, LEVELS, levelOf, upgrade } from './practice/index.js?v=7';
+import { isCorrect, isAnswered, isQuestion, sectionSeconds } from './score.js?v=7';
 
 // Progress is stored per origin, so keep everyone on https.
 if (location.protocol === 'http:' && location.hostname.endsWith('iq145.men')) location.replace(location.href.replace('http:', 'https:'));
@@ -48,10 +48,12 @@ let lastTick = Date.now();
 // Practice: `checked` marks the questions that were answered and graded; they stay locked until a reset.
 const practiceKey = (t) => `practice:topic:${t.id}:v${t.version ?? 1}`;
 const loadPractice = (t) => {
-  const oldKey = practiceKey({ ...t, version: 1 });
-  const old = t.version === 2 && store.get(oldKey);
-  if (old) {
-    if (!store.get(practiceKey(t))) store.set(practiceKey(t), upgrade(old));
+  // Newest first, so the latest saved progress wins; older copies are dropped.
+  for (let version = t.version - 1; version > 0; version--) {
+    const oldKey = practiceKey({ ...t, version });
+    const old = store.get(oldKey);
+    if (!old) continue;
+    if (!store.get(practiceKey(t))) store.set(practiceKey(t), upgrade(old, version));
     store.remove(oldKey);
   }
   return { index: 0, answers: {}, checked: {}, ...store.get(practiceKey(t)) };
@@ -129,11 +131,12 @@ function nextOpen(from) {
 
 function renderPracticeNav() {
   const i = state.index;
-  const level = Math.min(LEVELS.length - 1, Math.floor(i / LEVEL_SIZE));
+  const level = levelOf(i);
+  const { from, to } = LEVELS[level];
   $('section').value = level;
   [...$('section').options].forEach((o) => { o.disabled = false; });
-  $('numbers').replaceChildren(...topic.questions.slice(level * LEVEL_SIZE, (level + 1) * LEVEL_SIZE).map((q, n) => {
-    const j = level * LEVEL_SIZE + n;
+  $('numbers').replaceChildren(...topic.questions.slice(from, to).map((q, n) => {
+    const j = from + n;
     const b = button(String(j + 1), () => goPractice(j));
     const result = state.checked[j] ? (isCorrect(q, state.answers[j]) ? 'ok' : 'bad') : '';
     b.className = result;
@@ -151,9 +154,9 @@ function renderPracticeNav() {
 function practiceSummary() {
   const { done, right, total } = progress(topic, state);
   const table = el('table', { className: 'results' }, el('tr', {}, ...['רמה', 'נענו', 'נכונות'].map((t) => el('th', { textContent: t }))));
-  LEVELS.forEach((name, n) => {
-    const r = progress(topic, state, n * LEVEL_SIZE, (n + 1) * LEVEL_SIZE);
-    table.append(el('tr', {}, el('th', {}, button(name, () => goPractice(n * LEVEL_SIZE))),
+  LEVELS.forEach(({ name, from, to }) => {
+    const r = progress(topic, state, from, to);
+    table.append(el('tr', {}, el('th', {}, button(name, () => goPractice(from))),
       el('td', { textContent: `${r.done} / ${r.total}` }), el('td', { textContent: String(r.right) })));
   });
   const actions = el('div', { className: 'actions' });
@@ -175,7 +178,7 @@ function renderPractice() {
     return;
   }
   const locked = !!state.checked[i];
-  const level = LEVELS[Math.floor(i / LEVEL_SIZE)];
+  const level = LEVELS[levelOf(i)].name;
   main.replaceChildren(el('p', { className: 'level', textContent: `שאלה ${i + 1} מתוך ${topic.questions.length} · רמה: ${level}` }),
     el('div', { className: 'html-content', innerHTML: q.html }));
   const check = () => {
@@ -464,7 +467,7 @@ function route() {
   if (topic) {
     $('flag').hidden = true;
     state = loadPractice(topic);
-    $('section').replaceChildren(...LEVELS.map((name, n) => el('option', { value: n, textContent: name })));
+    $('section').replaceChildren(...LEVELS.map(({ name }, n) => el('option', { value: n, textContent: name })));
     if (state.checked[state.index]) state.index = nextOpen(state.index);
     renderPractice();
     return;
@@ -487,7 +490,7 @@ function route() {
 }
 
 const applySize = () => document.documentElement.style.setProperty('--size', `${size}px`);
-$('section').onchange = (e) => (topic ? goPractice(Number(e.target.value) * LEVEL_SIZE) : go(pages.findIndex((p) => p.si === Number(e.target.value))));
+$('section').onchange = (e) => (topic ? goPractice(LEVELS[e.target.value].from) : go(pages.findIndex((p) => p.si === Number(e.target.value))));
 $('prev').onclick = () => (topic ? goPractice(state.index - 1) : go(state.index - 1));
 $('next').onclick = () => (topic ? goPractice(state.index + 1) : go(!state.done && state.index === lastPage(state.part) ? pages.length : state.index + 1));
 $('summary').onclick = () => (topic ? goPractice(topic.questions.length) : go(pages.length));

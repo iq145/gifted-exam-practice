@@ -1,6 +1,6 @@
 // Series, logic, math and shape questions, generated from a fixed seed per exam so every
 // visitor sees the same questions. Each answer is computed, and `verify` re-checks it.
-import { choice, box, math, open, only, logic, drag, series, perms, before, nextTo } from './lib.js?v=6';
+import { choice, box, math, open, only, logic, drag, series, perms, before, nextTo } from './lib.js?v=7';
 
 function rng(seed) {
   let s = seed;
